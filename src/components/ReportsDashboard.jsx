@@ -3,7 +3,7 @@ import { TrendingUp, TrendingDown, Wallet, AlertCircle, RefreshCw } from "lucide
 import { Card, CardBody } from "./ui/Card.jsx";
 import Button from "./ui/Button.jsx";
 import { reportsApi, getErrorMessage } from "../lib/api.js";
-import { formatCurrency, todayISO } from "../lib/format.js";
+import { formatCurrency } from "../lib/format.js";
 
 const RANGE_OPTIONS = [
   { key: "daily", label: "Day" },
@@ -16,10 +16,19 @@ const MONTH_NAMES = [
   "July", "August", "September", "October", "November", "December",
 ];
 
+// دالة مضمونة للحصول على تاريخ اليوم المحلي بصيغة YYYY-MM-DD بدون مشاكل توقيت UTC
+function getLocalTodayISO() {
+  const d = new Date();
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export default function ReportsDashboard() {
   const now = new Date();
   const [range, setRange] = useState("daily");
-  const [date, setDate] = useState(todayISO());
+  const [date, setDate] = useState(getLocalTodayISO()); // استخدام التاريخ المحلي المضمون
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());
   const [report, setReport] = useState(null);
@@ -27,6 +36,8 @@ export default function ReportsDashboard() {
   const [error, setError] = useState("");
 
   async function fetchReport() {
+    if (range === "daily" && !date) return; // حماية ضد التواريخ الفارغة
+
     setLoading(true);
     setError("");
     try {
@@ -34,6 +45,7 @@ export default function ReportsDashboard() {
       if (range === "daily") data = await reportsApi.daily(date);
       else if (range === "monthly") data = await reportsApi.monthly(month, year);
       else data = await reportsApi.yearly(year);
+      
       setReport(data);
     } catch (err) {
       setError(getErrorMessage(err));
@@ -71,6 +83,7 @@ export default function ReportsDashboard() {
               {RANGE_OPTIONS.map((opt) => (
                 <button
                   key={opt.key}
+                  type="button"
                   onClick={() => setRange(opt.key)}
                   className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                     range === opt.key
