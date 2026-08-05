@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const BASE_URL = "http://localhost:8080";
+const BASE_URL = "https://spring-boot-erp-production-3c93.up.railway.app/";
 
 export const client = axios.create({
   baseURL: BASE_URL,
